@@ -11,6 +11,7 @@
     "prisma:migrate": "prisma migrate dev --name init",
     "prisma:studio": "prisma studio",
     "vapid:generate": "node scripts/generate-vapid.mjs",
+    "code-map": "node scripts/generate-code-map.mjs",
     "seed": "tsx prisma/seed.ts"
   },
   "prisma": {
