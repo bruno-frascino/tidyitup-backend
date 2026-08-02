@@ -34,7 +34,12 @@ npm run vapid:generate      # (re)generate VAPID keypair into .env
 npm run code-map            # regenerate docs/code-map.md
 ```
 
-No test suite or linter is configured for this repo.
+No linter is configured for this repo, but there **is** a vitest unit-test suite
+(`tests/`): `npm run test` (run) / `npm run test:watch` (watch) /
+`npm run test:coverage` (v8 report; thresholds lines 80 / functions 70 /
+branches 60 / statements 80, configured in `vitest.config.mts`). Route tests use
+supertest against each router with the prisma client and `web-push` mocked;
+`tests/setup.ts` pins `JWT_SECRET=test-secret` before modules load.
 
 ## Environment variables
 
