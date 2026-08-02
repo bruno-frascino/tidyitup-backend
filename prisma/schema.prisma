@@ -1,0 +1,99 @@
+// TidyItUp data model
+// A House has many Members (users). Members create Tasks and ChoreTemplates.
+// Tasks are scheduled on a day of the week and assigned to a member.
+// Note: SQLite doesn't support enums, so Priority/DayOfWeek are stored as
+// strings and validated at the API layer with zod.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model House {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members           Member[]
+  tasks             Task[]
+  choreTemplates    ChoreTemplate[]
+  pushSubscriptions PushSubscription[]
+}
+
+model Member {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  color     String   @default("#6366f1") // avatar color
+  role      String   @default("MEMBER") // MEMBER | ADMIN
+  houseId   String
+  house     House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignedTasks      Task[] @relation("TaskAssignee")
+  createdTasks       Task[] @relation("TaskCreator")
+  pushSubscriptions  PushSubscription[]
+
+  @@index([houseId])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  duration    Int       @default(30) // minutes
+  day         String    // MONDAY..SUNDAY (validated in API)
+  priority    String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  status      String    @default("PENDING") // PENDING | DONE
+  sortOrder   Int       @default(0) // manual ordering within a day (drag & drop)
+  completedAt DateTime? // set when a task is marked DONE
+  dueDate     DateTime? // optional concrete date for reminders
+  houseId     String
+  house       House     @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  assigneeId  String?
+  assignee    Member?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy   Member?   @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([houseId, day])
+  @@index([assigneeId])
+}
+
+model ChoreTemplate {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  duration    Int      @default(30) // minutes
+  priority    String   @default("MEDIUM") // LOW | MEDIUM | HIGH
+  houseId     String
+  house       House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([houseId])
+}
+
+// Browser push subscriptions used for task reminders.
+// endpoint is unique per device so re-subscribing updates in place.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  houseId   String
+  house     House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([houseId])
+}
